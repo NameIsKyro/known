@@ -1,0 +1,10 @@
+{
+  "id": "known",
+  "name": "Known",
+  "version": "1.2.0",
+  "minAppVersion": "1.7.2",
+  "description": "Remember the people you know with polished profiles stored as ordinary Markdown.",
+  "author": "NameIsKyro",
+  "authorUrl": "https://github.com/NameIsKyro",
+  "isDesktopOnly": false
+}

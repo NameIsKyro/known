@@ -1,0 +1,40 @@
+name: Bug report
+description: Report a reproducible problem with Known.
+title: "[Bug]: "
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: Thanks for helping improve Known. Please remove private contact information from screenshots and sample notes.
+  - type: input
+    id: version
+    attributes:
+      label: Known version
+      placeholder: 1.0.1
+    validations:
+      required: true
+  - type: input
+    id: obsidian
+    attributes:
+      label: Obsidian version and platform
+      placeholder: Obsidian 1.x on macOS, Windows, Linux, iOS, or Android
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: List the smallest reliable sequence that causes the problem.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected and actual behavior
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Relevant logs or sanitized sample Markdown
+      render: text

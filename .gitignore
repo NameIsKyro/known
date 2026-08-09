@@ -1,0 +1,11 @@
+node_modules/
+main.js
+*.map
+.DS_Store
+coverage/
+outputs/
+work/
+*.zip
+.eslintcache
+.idea/
+.vscode/

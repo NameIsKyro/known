@@ -1,0 +1,48 @@
+{
+  "name": "known-obsidian-plugin",
+  "version": "1.2.0",
+  "description": "Remember the people you know with polished, Markdown-native profiles for Obsidian.",
+  "main": "main.js",
+  "scripts": {
+    "dev": "node esbuild.config.mjs",
+    "build": "node esbuild.config.mjs production",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint .",
+    "test": "vitest run --exclude 'work/**'",
+    "validate": "node scripts/validate-release.mjs",
+    "check": "npm run typecheck && npm run lint && npm test && npm run build && npm run validate",
+    "version": "node version-bump.mjs && git add manifest.json versions.json"
+  },
+  "keywords": [
+    "obsidian",
+    "contacts",
+    "people",
+    "markdown"
+  ],
+  "license": "MIT",
+  "author": "NameIsKyro",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/NameIsKyro/Known.git"
+  },
+  "bugs": {
+    "url": "https://github.com/NameIsKyro/Known/issues"
+  },
+  "homepage": "https://github.com/NameIsKyro/Known#readme",
+  "engines": {
+    "node": ">=20"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.39.4",
+    "@types/node": "^24.0.0",
+    "esbuild": "^0.25.0",
+    "eslint": "^9.39.4",
+    "eslint-plugin-obsidianmd": "^0.4.0",
+    "globals": "^17.6.0",
+    "jiti": "^2.6.1",
+    "obsidian": "^1.12.0",
+    "typescript": "^5.9.0",
+    "typescript-eslint": "^8.59.1",
+    "vitest": "^3.2.0"
+  }
+}
