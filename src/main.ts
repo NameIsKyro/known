@@ -11,6 +11,7 @@ import { KnownSettingTab, type KnownSettingsHost } from "./settings";
 import {
   DEFAULT_FIELDS,
   DEFAULT_SETTINGS,
+  normalizeAvatarShape,
   type KnownSettings,
   type KnownViewState,
   type FieldDefinition,
@@ -127,6 +128,7 @@ export default class KnownPlugin extends Plugin implements KnownViewHost, KnownS
     this.config = {
       ...defaults,
       ...loaded,
+      avatarShape: normalizeAvatarShape(loaded.avatarShape),
       fields: [...loadedFields.map(normalizeField), ...missingDefaults],
     };
   }

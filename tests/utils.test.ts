@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { PersonRecord } from "../src/types";
+import { normalizeAvatarShape, type PersonRecord } from "../src/types";
 import {
   asStringArray,
   buildBirthday,
@@ -84,6 +84,12 @@ describe("phone numbers", () => {
 });
 
 describe("paths and values", () => {
+  it("normalizes supported avatar shapes and migrates the retired hexagon shape", () => {
+    expect(normalizeAvatarShape("oval")).toBe("oval");
+    expect(normalizeAvatarShape("hexagon")).toBe("rounded");
+    expect(normalizeAvatarShape("triangle")).toBe("circle");
+  });
+
   it("sanitizes filenames while preserving readable spaces", () => {
     expect(sanitizeFileName("  Ada / Lovelace?  ")).toBe("Ada - Lovelace-");
   });

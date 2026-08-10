@@ -45,7 +45,7 @@ Known has no account, telemetry, external database, advertising, or contact-sync
 - Add custom text, long-text, number, boolean, date, link, select, or repeatable-list fields.
 - Enable, hide, reorder, and relabel form fields without changing built-in YAML keys.
 - Use vault image wiki-links or HTTPS photo URLs.
-- Choose circle, square, rounded rectangle, rectangle, oval, or hexagon photos.
+- Choose circle, square, rounded rectangle, rectangle, or oval photos.
 
 ### Obsidian-native
 

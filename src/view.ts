@@ -231,9 +231,8 @@ export class KnownView extends ItemView {
       },
     });
     setIcon(favorite, "star");
-    favorite.addEventListener("click", async () => {
-      await this.host.repository.updateProperty(file, "favorite", person.properties.favorite !== true);
-      this.refresh();
+    favorite.addEventListener("click", () => {
+      void this.toggleFavorite(file, person.properties.favorite !== true);
     });
     const edit = actions.createEl("button", { text: "Edit", attr: { type: "button" } });
     edit.addEventListener("click", () => this.openEditModal(file, person));
@@ -460,6 +459,15 @@ export class KnownView extends ItemView {
     await this.host.repository.trash(file);
     new Notice(`${person.name} moved to trash.`);
     await this.navigate({ mode: "directory" });
+  }
+
+  private async toggleFavorite(file: TFile, favorite: boolean): Promise<void> {
+    try {
+      await this.host.repository.updateProperty(file, "favorite", favorite);
+      this.refresh();
+    } catch {
+      new Notice("Could not update favorite status.");
+    }
   }
 
   private async openMarkdown(file: TFile): Promise<void> {

@@ -11,7 +11,9 @@ All notable changes to Known are documented here. Versions follow semantic versi
 
 ### Runtime
 
-- No plugin behavior changed in this release.
+- Added searchable declarative settings for Obsidian 1.13 and later while retaining the existing settings screen for older supported versions.
+- Made rename and favorite click handlers explicitly void-safe and added user-facing failure handling.
+- Retired the partially supported hexagon photo shape; existing hexagon selections migrate to rounded rectangles.
 
 ## 1.2.0 — 2026-08-09
 

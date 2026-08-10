@@ -40,13 +40,8 @@ export interface FieldDefinition {
   options?: string[];
 }
 
-export type AvatarShape =
-  | "circle"
-  | "square"
-  | "rounded"
-  | "rectangle"
-  | "oval"
-  | "hexagon";
+export const AVATAR_SHAPES = ["circle", "square", "rounded", "rectangle", "oval"] as const;
+export type AvatarShape = typeof AVATAR_SHAPES[number];
 
 export type NotesMode = "structured" | "markdown";
 export type RenameBehavior = "manual" | "automatic" | "prompt";
@@ -164,3 +159,10 @@ export const DEFAULT_SETTINGS: KnownSettings = {
   defaultSort: "name-asc",
   fields: DEFAULT_FIELDS,
 };
+
+export function normalizeAvatarShape(value: unknown): AvatarShape {
+  if (value === "hexagon") return "rounded";
+  return typeof value === "string" && (AVATAR_SHAPES as readonly string[]).includes(value)
+    ? value as AvatarShape
+    : "circle";
+}

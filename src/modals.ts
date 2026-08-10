@@ -591,17 +591,23 @@ export class RenamePersonModal extends Modal {
     const footer = this.contentEl.createDiv({ cls: "known-modal-footer" });
     footer.createEl("button", { text: "Cancel" }).addEventListener("click", () => this.close());
     const rename = footer.createEl("button", { cls: "mod-cta", text: "Rename" });
-    rename.addEventListener("click", async () => {
-      const value = input.value.trim();
-      if (!value) return;
-      try {
-        await this.onSubmit(value);
-        this.close();
-      } catch (error) {
-        new Notice(errorMessage(error));
-      }
+    rename.addEventListener("click", () => {
+      void this.rename(input, rename);
     });
     window.setTimeout(() => input.select(), 0);
+  }
+
+  private async rename(input: HTMLInputElement, button: HTMLButtonElement): Promise<void> {
+    const value = input.value.trim();
+    if (!value) return;
+    button.disabled = true;
+    try {
+      await this.onSubmit(value);
+      this.close();
+    } catch (error) {
+      button.disabled = false;
+      new Notice(errorMessage(error));
+    }
   }
 }
 
