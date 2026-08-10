@@ -12,7 +12,7 @@ if (!/^[a-z0-9-]+$/.test(manifest.id) || manifest.id.includes("obsidian")) error
 if (/\bplugin\b/i.test(manifest.name)) errors.push("plugin name cannot contain the word plugin");
 if (manifest.isDesktopOnly !== false) errors.push("Known is expected to support desktop and mobile");
 
-for (const asset of ["main.js", "manifest.json", "styles.css", "README.md", "LICENSE", "CHANGELOG.md", "UPDATES.md"]) {
+for (const asset of ["main.js", "manifest.json", "styles.css", "README.md", "LICENSE", "CHANGELOG.md", "DEVELOPMENT.md"]) {
   if (!existsSync(asset) || statSync(asset).size === 0) errors.push(`${asset} is missing or empty`);
 }
 

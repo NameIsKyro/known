@@ -168,13 +168,13 @@ For local testing, copy or symlink the repository into `<vault>/.obsidian/plugin
 ## Releasing
 
 1. Run `npm version patch`, `npm version minor`, or `npm version major` as appropriate. The version script synchronizes `manifest.json` and `versions.json`.
-2. Push the commit and an exact semantic-version tag without a `v` prefix, for example `1.2.0`.
+2. Push the commit and an exact semantic-version tag without a `v` prefix, for example `1.2.1`.
 3. GitHub Actions verifies the tag, builds the plugin, attests the assets, and creates a draft release containing `main.js`, `manifest.json`, and `styles.css`.
 4. Review and publish the draft release before submitting or updating Known in the Obsidian directory.
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) and [CHANGELOG.md](CHANGELOG.md) for more information.
 
-Planned work is tracked in [UPDATES.md](UPDATES.md).
+Planned work is tracked in [DEVELOPMENT.md](DEVELOPMENT.md).
 
 ## License
 

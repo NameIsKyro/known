@@ -2,6 +2,17 @@
 
 All notable changes to Known are documented here. Versions follow semantic versioning.
 
+## 1.2.1 — 2026-08-10
+
+### Documentation
+
+- Renamed `UPDATES.md` to `DEVELOPMENT.md` to make the document’s purpose clearer.
+- Expanded the future-development roadmap with proposals for international phone presentation, removable optional fields, structured addresses, regional defaults, automatic tags, stronger validation, custom notes sections, people groups, and reorganized settings.
+
+### Runtime
+
+- No plugin behavior changed in this release.
+
 ## 1.2.0 — 2026-08-09
 
 ### Added
@@ -14,7 +25,7 @@ All notable changes to Known are documented here. Versions follow semantic versi
 - Tag-backed relationships and locations for Obsidian tag search and graph grouping.
 - Alias chips in person profiles.
 - Contextual ribbon opening that replaces the active person Markdown tab instead of opening another tab.
-- Developer roadmap in `UPDATES.md`.
+- Initial developer roadmap, now maintained in `DEVELOPMENT.md`.
 
 ### Changed
 
