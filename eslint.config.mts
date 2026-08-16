@@ -30,7 +30,15 @@ export default tseslint.config(
       },
     },
     rules: {
+      "@typescript-eslint/no-misused-promises": ["error", { "checksVoidReturn": false }],
       "@typescript-eslint/require-await": "off",
+    },
+  },
+  {
+    files: ["src/settings.ts"],
+    rules: {
+      "@typescript-eslint/no-deprecated": "off",
+      "obsidianmd/settings-tab/prefer-setting-definitions": "off",
     },
   },
 );

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { normalizeAvatarShape, type PersonRecord } from "../src/types";
+import type { PersonRecord } from "../src/types";
 import {
   asStringArray,
   buildBirthday,
@@ -7,11 +7,13 @@ import {
   calculateAge,
   chooseAvailablePath,
   formatBirthday,
+  formatTagLabel,
   initialsFor,
   isPathInFolder,
   nextBirthdayTimestamp,
   normalizeBirthday,
   normalizeISODate,
+  normalizeTagValue,
   normalizeTaxonomyValue,
   parseBirthday,
   parsePhoneNumber,
@@ -84,12 +86,6 @@ describe("phone numbers", () => {
 });
 
 describe("paths and values", () => {
-  it("normalizes supported avatar shapes and migrates the retired hexagon shape", () => {
-    expect(normalizeAvatarShape("oval")).toBe("oval");
-    expect(normalizeAvatarShape("hexagon")).toBe("rounded");
-    expect(normalizeAvatarShape("triangle")).toBe("circle");
-  });
-
   it("sanitizes filenames while preserving readable spaces", () => {
     expect(sanitizeFileName("  Ada / Lovelace?  ")).toBe("Ada - Lovelace-");
   });
@@ -119,6 +115,14 @@ describe("paths and values", () => {
     expect(normalizeTaxonomyValue("#family")).toBe("#family");
     expect(stripTagPrefix("#London")).toBe("London");
   });
+
+  it("normalizes human-readable tags and restores readable labels", () => {
+    expect(normalizeTagValue("  Human Person  ")).toBe("human-person");
+    expect(normalizeTagValue("#North London")).toBe("north-london");
+    expect(normalizeTagValue("Design & Media")).toBe("design-media");
+    expect(formatTagLabel("human-person")).toBe("human person");
+    expect(formatTagLabel("#north_london")).toBe("north london");
+  });
 });
 
 describe("directory search and sort", () => {
@@ -131,6 +135,12 @@ describe("directory search and sort", () => {
     expect(personMatches(people[0], "navy")).toBe(true);
     expect(personMatches(people[1], "augusta")).toBe(true);
     expect(personMatches(people[1], "hopper")).toBe(false);
+  });
+
+  it("searches normalized tags using human-readable spacing", () => {
+    const tagged = person("People/Sam.md", "Sam", { tags: ["human-person", "north-london"] }, 30);
+    expect(personMatches(tagged, "human person")).toBe(true);
+    expect(personMatches(tagged, "north london")).toBe(true);
   });
 
   it("sorts by name and modification time", () => {

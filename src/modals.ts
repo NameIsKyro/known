@@ -19,11 +19,13 @@ import {
   BIRTHDAY_MONTHS,
   buildBirthday,
   buildPhoneNumber,
+  formatTagLabel,
   formatValue,
   isEditableUnknown,
   isEmptyValue,
   normalizeBirthday,
   normalizeISODate,
+  normalizeTagValue,
   normalizeTaxonomyValue,
   parseBirthday,
   parsePhoneNumber,
@@ -106,17 +108,17 @@ export class PersonFormModal extends Modal {
         ? "Changes save when you leave a field. Empty optional fields are removed from YAML."
         : "Only filled fields will be added to the new Markdown file.",
     });
-    this.statusEl = intro.createSpan({ cls: "known-save-status", text: this.file ? "Saved" : "Not created" });
-
-    const fieldsEl = contentEl.createDiv({ cls: "known-form-fields" });
-    for (const field of this.activeFields()) this.renderField(fieldsEl, field);
-
-    const addButton = contentEl.createEl("button", {
+    const introActions = intro.createDiv({ cls: "known-form-intro-actions" });
+    this.statusEl = introActions.createSpan({ cls: "known-save-status", text: this.file ? "Saved" : "Not created" });
+    const addButton = introActions.createEl("button", {
       cls: "known-add-field-button",
       text: "Add field",
       attr: { type: "button" },
     });
     addButton.addEventListener("click", (event) => this.showAddFieldMenu(event));
+
+    const fieldsEl = contentEl.createDiv({ cls: "known-form-fields" });
+    for (const field of this.activeFields()) this.renderField(fieldsEl, field);
 
     this.renderUnknownProperties(contentEl);
     this.renderNotesEditor(contentEl);
@@ -154,6 +156,11 @@ export class PersonFormModal extends Modal {
       return;
     }
 
+    if (field.multiple) {
+      this.renderMultiValueField(row, label, field, current);
+      return;
+    }
+
     if (field.kind === "boolean") {
       const input = row.createEl("input", { type: "checkbox" });
       input.checked = current === true;
@@ -172,18 +179,110 @@ export class PersonFormModal extends Modal {
       return;
     }
 
-    const useTextarea = field.multiple || field.kind === "textarea";
+    const useTextarea = field.kind === "textarea";
     const input = useTextarea ? row.createEl("textarea") : row.createEl("input");
     input.id = `known-field-${field.key}`;
     label.htmlFor = input.id;
-    if (input instanceof HTMLTextAreaElement) input.rows = field.multiple ? 2 : 4;
+    if (input instanceof HTMLTextAreaElement) input.rows = 4;
     if (input instanceof HTMLInputElement) {
       input.type = field.kind === "number" ? "number" : field.key === "email" ? "email" : "text";
     }
-    input.value = field.multiple ? asStringArray(current).join("\n") : formatValue(current);
+    input.value = formatValue(current);
     input.placeholder = placeholderFor(field);
     if (field.key === "photo" && input instanceof HTMLInputElement) new ImageSuggest(this.app, input);
     input.addEventListener("blur", () => void this.commitField(field, input.value, input));
+  }
+
+  private renderMultiValueField(
+    row: HTMLElement,
+    label: HTMLLabelElement,
+    field: FieldDefinition,
+    current: unknown,
+  ): void {
+    const editor = row.createDiv({
+      cls: "known-token-editor",
+      attr: { "aria-label": field.label },
+    });
+    const inputId = `known-field-${field.key}`;
+    label.htmlFor = inputId;
+    let values = asStringArray(current);
+
+    const save = async (next: string[]): Promise<void> => {
+      await this.commitField(field, next);
+      values = asStringArray(this.draft.properties[field.key]);
+      draw();
+    };
+
+    const draw = (): void => {
+      editor.empty();
+      for (const [index, value] of values.entries()) {
+        const chip = editor.createDiv({ cls: "known-token" });
+        chip.createSpan({ text: displayMultiValue(field, value) });
+        const remove = chip.createEl("button", {
+          cls: "known-token-remove clickable-icon",
+          attr: { type: "button", "aria-label": `Remove ${displayMultiValue(field, value)}` },
+        });
+        setIcon(remove, "x");
+        remove.addEventListener("click", () => void save(values.filter((_, itemIndex) => itemIndex !== index)));
+      }
+
+      const add = editor.createEl("button", {
+        cls: "known-token-add",
+        attr: { type: "button", "aria-label": `Add ${field.label.toLocaleLowerCase()}` },
+      });
+      setIcon(add.createSpan(), "plus");
+      add.createSpan({ text: addValueLabel(field) });
+      add.addEventListener("click", () => beginInput(add));
+    };
+
+    const beginInput = (add: HTMLButtonElement): void => {
+      add.hide();
+      const input = field.kind === "select"
+        ? createMultiSelect(editor, field)
+        : editor.createEl("input", {
+          type: field.key === "email" ? "email" : field.kind === "link" ? "url" : "text",
+          cls: "known-token-input",
+          placeholder: multiValuePlaceholder(field),
+          attr: { "aria-label": `New ${field.label.toLocaleLowerCase()}` },
+        });
+      input.id = inputId;
+      let finished = false;
+      const finish = async (accept: boolean): Promise<void> => {
+        if (finished) return;
+        finished = true;
+        const raw = input.value.trim();
+        if (!accept || !raw) {
+          draw();
+          return;
+        }
+        try {
+          const normalized = asStringArray(this.normalizeFieldValue(field, [...values, raw]));
+          const unique = uniqueValues(normalized);
+          if (unique.length === values.length) new Notice(`${field.label} already contains that value.`);
+          await save(unique);
+        } catch (error) {
+          new Notice(errorMessage(error));
+          finished = false;
+          input.addClass("is-invalid");
+          input.focus();
+        }
+      };
+      input.addEventListener("keydown", (event) => {
+        const keyboardEvent = event as KeyboardEvent;
+        if (keyboardEvent.key === "Enter") {
+          keyboardEvent.preventDefault();
+          void finish(true);
+        } else if (keyboardEvent.key === "Escape") {
+          keyboardEvent.preventDefault();
+          void finish(false);
+        }
+      });
+      input.addEventListener("blur", () => void finish(true));
+      if (input instanceof HTMLSelectElement) input.addEventListener("change", () => void finish(true));
+      input.focus();
+    };
+
+    draw();
   }
 
   private renderBirthdayField(
@@ -356,17 +455,16 @@ export class PersonFormModal extends Modal {
 
   private normalizeFieldValue(field: FieldDefinition, raw: unknown): unknown {
     if (field.kind === "boolean") return raw === true;
-    if (field.multiple && Array.isArray(raw)) return raw;
-    const text = typeof raw === "string" ? raw.trim() : typeof raw === "number" ? raw.toString() : "";
-    if (!text) return field.multiple ? [] : "";
     if (field.multiple) {
-      const values = asStringArray(text);
+      const values = asStringArray(raw);
       if (field.key === "relation" && this.settingsProvider().syncTaxonomyTags) {
-        return values.map(normalizeTaxonomyValue).filter(Boolean);
+        return uniqueValues(values.map(normalizeTaxonomyValue).filter(Boolean));
       }
-      if (field.key === "tags") return values.map(stripTagPrefix).filter(Boolean);
-      return values;
+      if (field.key === "tags") return uniqueValues(values.map(normalizeTagValue).filter(Boolean));
+      return uniqueValues(values);
     }
+    const text = typeof raw === "string" ? raw.trim() : typeof raw === "number" ? raw.toString() : "";
+    if (!text) return "";
     if (field.kind === "number") {
       const number = Number(text);
       if (!Number.isFinite(number)) throw new Error(`${field.label} must be a number.`);
@@ -591,23 +689,17 @@ export class RenamePersonModal extends Modal {
     const footer = this.contentEl.createDiv({ cls: "known-modal-footer" });
     footer.createEl("button", { text: "Cancel" }).addEventListener("click", () => this.close());
     const rename = footer.createEl("button", { cls: "mod-cta", text: "Rename" });
-    rename.addEventListener("click", () => {
-      void this.rename(input, rename);
+    rename.addEventListener("click", async () => {
+      const value = input.value.trim();
+      if (!value) return;
+      try {
+        await this.onSubmit(value);
+        this.close();
+      } catch (error) {
+        new Notice(errorMessage(error));
+      }
     });
     window.setTimeout(() => input.select(), 0);
-  }
-
-  private async rename(input: HTMLInputElement, button: HTMLButtonElement): Promise<void> {
-    const value = input.value.trim();
-    if (!value) return;
-    button.disabled = true;
-    try {
-      await this.onSubmit(value);
-      this.close();
-    } catch (error) {
-      button.disabled = false;
-      new Notice(errorMessage(error));
-    }
   }
 }
 
@@ -705,6 +797,47 @@ function placeholderFor(field: FieldDefinition): string {
   if (field.key === "photo") return "[[Photos/Name.jpg]] or https://…";
   if (field.multiple) return "One value per line";
   return "";
+}
+
+function createMultiSelect(container: HTMLElement, field: FieldDefinition): HTMLSelectElement {
+  const select = container.createEl("select", { cls: "known-token-input" });
+  select.createEl("option", { value: "", text: "Choose a value" });
+  for (const option of field.options ?? []) select.createEl("option", { value: option, text: option });
+  return select;
+}
+
+function displayMultiValue(field: FieldDefinition, value: string): string {
+  if (field.key === "tags") return formatTagLabel(value);
+  if (field.key === "relation") return formatTagLabel(stripTagPrefix(value));
+  return value;
+}
+
+function addValueLabel(field: FieldDefinition): string {
+  const labels: Record<string, string> = {
+    aliases: "Add alias",
+    relation: "Add relation",
+    tags: "Add tag",
+    email: "Add email",
+    social: "Add profile",
+  };
+  return labels[field.key] ?? `Add ${field.label.toLocaleLowerCase().replace(/s$/, "")}`;
+}
+
+function multiValuePlaceholder(field: FieldDefinition): string {
+  if (field.key === "tags") return "Human person";
+  if (field.key === "relation") return "Friend";
+  if (field.key === "aliases") return "Alias";
+  return field.label;
+}
+
+function uniqueValues(values: string[]): string[] {
+  const seen = new Set<string>();
+  return values.filter((value) => {
+    const key = value.toLocaleLowerCase();
+    if (!value || seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
 }
 
 function isImage(file: TFile): boolean {

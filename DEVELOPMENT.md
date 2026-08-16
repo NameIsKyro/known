@@ -35,8 +35,6 @@ This document describes features being considered or planned for future versions
 - Return removed fields to the **Add field** menu immediately so they can be restored without reopening the form.
 - Keep the primary profile fields readily available: name, full name, nickname, relation, birthday, photo, and tags. Only the display name remains required; the other primary fields may be left empty.
 - Do not show the quick-removal control for those primary fields, even when an optional primary field is empty.
-- Move the **Add field** action to the top-right of the form for quicker access.
-- Make tags visible in the default new-person form, including both automatically generated and manually entered tags.
 
 ## Structured addresses and regional formats
 
@@ -68,11 +66,5 @@ This document describes features being considered or planned for future versions
 - Ask for confirmation when an entered birth date indicates an age greater than 100 years.
 - Validate complete dates, including month lengths and leap years.
 - Prevent letters from being saved in phone numbers and provide clear inline feedback for invalid values.
-
-## Settings organization
-
-- Introduce a top-level settings navigation menu to separate major configuration areas.
-- Proposed sections include **General**, **Tags**, **People**, **Person defaults**, and **Advanced**.
-- Keep commonly used controls easy to find while placing thresholds, regional inference, and automatic-tag details in the appropriate specialized sections.
 
 Suggestions and contributions are welcome through the GitHub repository maintained by [@NameIsKyro](https://github.com/NameIsKyro).

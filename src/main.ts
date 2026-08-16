@@ -11,7 +11,7 @@ import { KnownSettingTab, type KnownSettingsHost } from "./settings";
 import {
   DEFAULT_FIELDS,
   DEFAULT_SETTINGS,
-  normalizeAvatarShape,
+  CORE_DEFAULT_FIELD_KEYS,
   type KnownSettings,
   type KnownViewState,
   type FieldDefinition,
@@ -125,12 +125,28 @@ export default class KnownPlugin extends Plugin implements KnownViewHost, KnownS
     const loadedFields = Array.isArray(loaded.fields) ? loaded.fields : [];
     const known = new Set(loadedFields.map((field) => field.key));
     const missingDefaults = defaults.fields.filter((field) => !known.has(field.key));
+    const fields = [...loadedFields.map(normalizeField), ...missingDefaults];
+    const needsDefaultMigration = (loaded.settingsVersion ?? 1) < 2;
+    if (needsDefaultMigration) {
+      for (const field of fields) {
+        if (field.key === "tags") field.defaultVisible = true;
+        if (field.key === "phone" || field.key === "last-contact") field.defaultVisible = false;
+      }
+    }
+    const coreDefaults = new Set<string>(CORE_DEFAULT_FIELD_KEYS);
+    for (const field of fields) {
+      if (coreDefaults.has(field.key)) {
+        field.enabled = true;
+        field.defaultVisible = true;
+      }
+    }
     this.config = {
       ...defaults,
       ...loaded,
-      avatarShape: normalizeAvatarShape(loaded.avatarShape),
-      fields: [...loadedFields.map(normalizeField), ...missingDefaults],
+      settingsVersion: defaults.settingsVersion,
+      fields,
     };
+    if (needsDefaultMigration) await this.saveData(this.config);
   }
 
   private async openContextual(): Promise<void> {
@@ -195,13 +211,14 @@ function cloneDefaults(): KnownSettings {
 
 function normalizeField(field: FieldDefinition): FieldDefinition {
   const builtIn = DEFAULT_FIELDS.some((candidate) => candidate.key === field.key);
+  const core = (CORE_DEFAULT_FIELD_KEYS as readonly string[]).includes(field.key);
   return {
     key: String(field.key),
     label: String(field.label || field.key),
     kind: field.kind ?? "text",
     multiple: Boolean(field.multiple),
-    enabled: field.key === "name" ? true : field.enabled !== false,
-    defaultVisible: field.key === "name" ? true : Boolean(field.defaultVisible),
+    enabled: core ? true : field.enabled !== false,
+    defaultVisible: core ? true : Boolean(field.defaultVisible),
     builtIn: builtIn || Boolean(field.builtIn),
     options: Array.isArray(field.options) ? field.options.map(String) : undefined,
   };

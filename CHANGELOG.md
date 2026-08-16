@@ -2,6 +2,30 @@
 
 All notable changes to Known are documented here. Versions follow semantic versioning.
 
+## 1.3.0 — 2026-08-13
+
+### Added
+
+- Inline chip editors for aliases, relations, tags, email addresses, social profiles, and repeatable custom fields.
+- Add and remove controls for repeatable values, with Enter, Escape, blur, and keyboard-focus support.
+- Profile tag pills styled consistently with relationship chips.
+- Tabbed settings navigation with General, Default person, Fields, and Tags pages.
+- A dedicated Default person page for choosing which optional fields initially appear in person forms.
+- Automatic settings migration for the new default-field configuration.
+
+### Changed
+
+- Human-readable tags such as `Human Person` are saved as the valid lowercase Markdown tag `human-person` and displayed as `human person` inside Known.
+- Normalized tags remain searchable using either their stored hyphenated form or readable spaced form.
+- Relations are displayed with readable spacing while retaining their Markdown-compatible representation.
+- Tags are now a core default field for new people.
+- Phone and last contact remain available but are hidden from new-person forms by default.
+- The Add field action now appears at the top-right of the person form.
+
+### Compatibility
+
+- Existing Markdown profiles remain compatible and are not rewritten merely by installing this update.
+
 ## 1.2.1 — 2026-08-10
 
 ### Documentation
@@ -11,9 +35,7 @@ All notable changes to Known are documented here. Versions follow semantic versi
 
 ### Runtime
 
-- Added searchable declarative settings for Obsidian 1.13 and later while retaining the existing settings screen for older supported versions.
-- Made rename and favorite click handlers explicitly void-safe and added user-facing failure handling.
-- Retired the partially supported hexagon photo shape; existing hexagon selections migrate to rounded rectangles.
+- No plugin behavior changed in this release.
 
 ## 1.2.0 — 2026-08-09
 

@@ -4,10 +4,8 @@ updates:
     directory: /
     schedule:
       interval: monthly
-    # Keep the repository on a single long-lived branch.
-    open-pull-requests-limit: 0
+    open-pull-requests-limit: 5
   - package-ecosystem: github-actions
     directory: /
     schedule:
       interval: monthly
-    open-pull-requests-limit: 0

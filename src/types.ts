@@ -40,8 +40,13 @@ export interface FieldDefinition {
   options?: string[];
 }
 
-export const AVATAR_SHAPES = ["circle", "square", "rounded", "rectangle", "oval"] as const;
-export type AvatarShape = typeof AVATAR_SHAPES[number];
+export type AvatarShape =
+  | "circle"
+  | "square"
+  | "rounded"
+  | "rectangle"
+  | "oval"
+  | "hexagon";
 
 export type NotesMode = "structured" | "markdown";
 export type RenameBehavior = "manual" | "automatic" | "prompt";
@@ -55,6 +60,7 @@ export type DirectorySort =
   | "last-contact";
 
 export interface KnownSettings {
+  settingsVersion: number;
   peopleFolder: string;
   avatarShape: AvatarShape;
   notesMode: NotesMode;
@@ -108,6 +114,16 @@ export const BUILT_IN_KEYS: readonly BuiltInFieldKey[] = [
   "photo",
 ];
 
+export const CORE_DEFAULT_FIELD_KEYS: readonly BuiltInFieldKey[] = [
+  "name",
+  "full-name",
+  "nickname",
+  "relation",
+  "birthday",
+  "photo",
+  "tags",
+];
+
 export const DEFAULT_FIELDS: FieldDefinition[] = [
   field("name", "Name", "text", false, true),
   field("full-name", "Full name", "text", false, true),
@@ -117,14 +133,14 @@ export const DEFAULT_FIELDS: FieldDefinition[] = [
   field("relation", "Relation", "text", true, true),
   field("favorite", "Favorite", "boolean", false, true),
   field("birthday", "Birthday", "date", false, true),
-  field("last-contact", "Last contact", "date", false, true),
-  field("phone", "Phone", "text", true, true),
+  field("last-contact", "Last contact", "date", false, false),
+  field("phone", "Phone", "text", true, false),
   field("email", "Email", "text", true, true),
   field("website", "Website", "link", false, false),
   field("social", "Social profiles", "link", true, false),
   field("photo", "Photo", "link", false, true),
   field("address", "Address", "textarea", false, false),
-  field("tags", "Tags", "text", true, false),
+  field("tags", "Tags", "text", true, true),
   field("location", "Location", "text", false, false),
   field("company", "Company", "text", false, false),
   field("occupation", "Occupation", "text", false, false),
@@ -150,6 +166,7 @@ function field(
 }
 
 export const DEFAULT_SETTINGS: KnownSettings = {
+  settingsVersion: 2,
   peopleFolder: "People",
   avatarShape: "circle",
   notesMode: "structured",
@@ -159,10 +176,3 @@ export const DEFAULT_SETTINGS: KnownSettings = {
   defaultSort: "name-asc",
   fields: DEFAULT_FIELDS,
 };
-
-export function normalizeAvatarShape(value: unknown): AvatarShape {
-  if (value === "hexagon") return "rounded";
-  return typeof value === "string" && (AVATAR_SHAPES as readonly string[]).includes(value)
-    ? value as AvatarShape
-    : "circle";
-}

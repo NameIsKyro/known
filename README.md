@@ -22,6 +22,7 @@ Known has no account, telemetry, external database, advertising, or contact-sync
 - Display only populated properties, including unknown user-created YAML fields.
 - Show birthdays as readable ordinal dates and calculate the age the person is turning without writing a stale `age` property.
 - Display aliases and relationships as compact chips.
+- Display tags as readable Obsidian-style pills.
 - Use quick email, call, and website actions.
 - Mark favorites from a profile or the command palette.
 - Render the complete Markdown body with normal Obsidian links and formatting.
@@ -31,6 +32,8 @@ Known has no account, telemetry, external database, advertising, or contact-sync
 - Create people through a guided form; blank optional properties are omitted.
 - Enter birthdays in separate day, month, and optional year boxes.
 - Enter phone numbers with an optional one-to-three-digit calling code; blank calling codes save a leading-zero number.
+- Add repeatable values through inline chips instead of line-separated textareas, including aliases, relations, tags, emails, social profiles, and custom lists.
+- Enter a tag naturally, such as `Human Person`; Known stores `human-person` and continues displaying `human person`.
 - Save existing-person changes when a field loses focus, with Saving, Saved, and Error feedback.
 - Preserve unknown frontmatter and unrelated Markdown sections.
 - Detect external body edits before overwriting full Markdown.
@@ -44,12 +47,14 @@ Known has no account, telemetry, external database, advertising, or contact-sync
 - Built-in fields cover display/full names, aliases, nickname, pronouns, birthday, last contact, phone, email, website, social profiles, address, tags, relation, location, company, occupation, how you met, favorite status, and photo.
 - Add custom text, long-text, number, boolean, date, link, select, or repeatable-list fields.
 - Enable, hide, reorder, and relabel form fields without changing built-in YAML keys.
+- Choose initial person-form fields from a dedicated Default person settings page. Tags are shown by default; phone and last contact are optional additions.
 - Use vault image wiki-links or HTTPS photo URLs.
-- Choose circle, square, rounded rectangle, rectangle, or oval photos.
+- Choose circle, square, rounded rectangle, rectangle, oval, or hexagon photos.
 
 ### Obsidian-native
 
 - Contextual ribbon button and command-palette actions.
+- Tabbed settings pages for general options, person defaults, fields, and tags.
 - Replace the active person Markdown tab with its Known profile when the contextual ribbon action is used.
 - Mirror relations and locations to Obsidian tags for tag search and graph grouping, with a setting to disable synchronization.
 - Theme-aware styling for light and dark themes.
@@ -138,6 +143,7 @@ Known does not assign default hotkeys. Configure your own under **Settings → H
 - Structured-bullet or full-Markdown notes editor
 - Manual, automatic, or prompted filename changes
 - Relation and location tag synchronization
+- Default person fields
 - Built-in and custom field order, labels, availability, and default visibility
 
 Changing the people folder reindexes the new location but never silently moves existing notes.
@@ -168,7 +174,7 @@ For local testing, copy or symlink the repository into `<vault>/.obsidian/plugin
 ## Releasing
 
 1. Run `npm version patch`, `npm version minor`, or `npm version major` as appropriate. The version script synchronizes `manifest.json` and `versions.json`.
-2. Push the commit and an exact semantic-version tag without a `v` prefix, for example `1.2.1`.
+2. Push the commit and an exact semantic-version tag without a `v` prefix, for example `1.3.0`.
 3. GitHub Actions verifies the tag, builds the plugin, attests the assets, and creates a draft release containing `main.js`, `manifest.json`, and `styles.css`.
 4. Review and publish the draft release before submitting or updating Known in the Obsidian directory.
 

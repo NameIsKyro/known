@@ -6,8 +6,8 @@ import {
   PluginSettingTab,
   Setting,
 } from "obsidian";
-import type { SettingDefinition, SettingDefinitionItem } from "obsidian";
-import { AVATAR_SHAPES, type KnownSettings, type FieldDefinition, type FieldKind } from "./types";
+import type { KnownSettings, FieldDefinition, FieldKind } from "./types";
+import { CORE_DEFAULT_FIELD_KEYS } from "./types";
 import { toPropertyKey } from "./utils";
 
 export type KnownSettingsHost = Plugin & {
@@ -17,206 +17,62 @@ export type KnownSettingsHost = Plugin & {
   synchronizeTaxonomy(): Promise<void>;
 };
 
+type SettingsSection = "general" | "defaults" | "fields" | "tags";
+
+const CORE_DEFAULT_FIELDS = new Set<string>(CORE_DEFAULT_FIELD_KEYS);
+
 export class KnownSettingTab extends PluginSettingTab {
+  private activeSection: SettingsSection = "general";
+
   constructor(app: App, private readonly host: KnownSettingsHost) {
     super(app, host);
   }
 
-  getSettingDefinitions(): SettingDefinitionItem[] {
-    this.containerEl.addClass("known-settings");
-    return [
-      {
-        type: "group",
-        heading: "People storage",
-        items: [
-          {
-            name: "People folder",
-            desc: "Known indexes person notes in this folder and its subfolders. Existing notes are not moved.",
-            aliases: ["contacts folder", "storage folder"],
-            control: {
-              type: "text",
-              key: "peopleFolder",
-              placeholder: "People",
-              validate: (value) => value.trim().replace(/^\/+|\/+$/g, "") ? undefined : "Choose a folder name.",
-            },
-          },
-        ],
-      },
-      {
-        type: "group",
-        heading: "Profile appearance",
-        items: [
-          {
-            name: "Photo shape",
-            desc: "Applied to photos and initials in the directory and person profiles.",
-            control: {
-              type: "dropdown",
-              key: "avatarShape",
-              defaultValue: "circle",
-              options: {
-                circle: "Circle",
-                square: "Square",
-                rounded: "Rounded rectangle",
-                rectangle: "Rectangle",
-                oval: "Oval",
-              },
-            },
-          },
-          {
-            name: "Default directory sort",
-            aliases: ["people order", "contact sorting"],
-            control: {
-              type: "dropdown",
-              key: "defaultSort",
-              defaultValue: "name-asc",
-              options: {
-                "name-asc": "Name (ascending)",
-                "name-desc": "Name (descending)",
-                modified: "Recently modified",
-                birthday: "Upcoming birthday",
-                favorite: "Favorites first",
-                "last-contact": "Recently contacted",
-              },
-            },
-          },
-          {
-            name: "Empty birthday",
-            desc: "Choose whether profiles omit an unknown birthday or show an unavailable value.",
-            control: {
-              type: "dropdown",
-              key: "emptyBirthdayDisplay",
-              defaultValue: "hide",
-              options: { hide: "Hide the property", na: "Show unavailable" },
-            },
-          },
-        ],
-      },
-      {
-        type: "group",
-        heading: "Editing",
-        items: [
-          {
-            name: "Notes editor",
-            desc: "Structured mode owns the notes section. Markdown mode edits the complete body below frontmatter.",
-            control: {
-              type: "dropdown",
-              key: "notesMode",
-              defaultValue: "structured",
-              options: { structured: "Structured bullets", markdown: "Full Markdown" },
-            },
-          },
-          {
-            name: "When a name changes",
-            desc: "Controls whether the Markdown filename follows the display name.",
-            aliases: ["rename note", "filename"],
-            control: {
-              type: "dropdown",
-              key: "renameBehavior",
-              defaultValue: "manual",
-              options: {
-                manual: "Rename only from menu",
-                automatic: "Always rename automatically",
-                prompt: "Ask each time",
-              },
-            },
-          },
-          {
-            name: "Relation and location tags",
-            desc: "Mirror relation and location values into Obsidian’s tags property for search and graph grouping.",
-            aliases: ["taxonomy tags", "graph tags"],
-            control: { type: "toggle", key: "syncTaxonomyTags", defaultValue: true },
-          },
-        ],
-      },
-      {
-        type: "group",
-        heading: "Profile fields",
-        cls: "known-field-settings",
-        items: [
-          {
-            name: "Field catalogue",
-            desc: "Enable, reorder, and choose which fields appear immediately in person forms. Built-in YAML keys remain fixed.",
-            aliases: ["profile properties", "YAML fields"],
-          },
-          ...this.getFieldDefinitions(),
-          {
-            name: "Custom fields",
-            desc: "Add a Markdown property to every person form’s field catalogue.",
-            aliases: ["custom property", "YAML property"],
-            render: (setting) => this.addCustomFieldButton(setting),
-          },
-        ],
-      },
-      {
-        name: "About Known",
-        desc: "Known is made by @nameiskyro.",
-        aliases: ["author", "credits"],
-      },
-    ];
-  }
-
-  getControlValue(key: string): unknown {
-    return key in this.host.config ? this.host.config[key as keyof KnownSettings] : undefined;
-  }
-
-  async setControlValue(key: string, value: unknown): Promise<void> {
-    let rebuildIndex = false;
-    let synchronizeTaxonomy = false;
-
-    switch (key) {
-      case "peopleFolder": {
-        if (typeof value !== "string") return;
-        const folder = value.trim().replace(/^\/+|\/+$/g, "");
-        if (!folder) return;
-        this.host.config.peopleFolder = folder;
-        rebuildIndex = true;
-        break;
-      }
-      case "avatarShape":
-        if (!isOneOf(value, AVATAR_SHAPES)) return;
-        this.host.config.avatarShape = value;
-        break;
-      case "defaultSort":
-        if (!isOneOf(value, DIRECTORY_SORTS)) return;
-        this.host.config.defaultSort = value;
-        break;
-      case "emptyBirthdayDisplay":
-        if (!isOneOf(value, EMPTY_BIRTHDAY_DISPLAYS)) return;
-        this.host.config.emptyBirthdayDisplay = value;
-        break;
-      case "notesMode":
-        if (!isOneOf(value, NOTES_MODES)) return;
-        this.host.config.notesMode = value;
-        break;
-      case "renameBehavior":
-        if (!isOneOf(value, RENAME_BEHAVIORS)) return;
-        this.host.config.renameBehavior = value;
-        break;
-      case "syncTaxonomyTags":
-        if (typeof value !== "boolean") return;
-        this.host.config.syncTaxonomyTags = value;
-        synchronizeTaxonomy = value;
-        break;
-      default:
-        return;
-    }
-
-    await this.host.saveSettings();
-    if (rebuildIndex) await this.host.rebuildIndex();
-    if (synchronizeTaxonomy) await this.host.synchronizeTaxonomy();
-  }
-
   display(): void {
-    this.renderLegacySettings();
-  }
-
-  private renderLegacySettings(): void {
     const { containerEl } = this;
     containerEl.empty();
     containerEl.addClass("known-settings");
 
-    new Setting(containerEl).setName("People storage").setHeading();
-    new Setting(containerEl)
+    this.renderNavigation(containerEl);
+    const page = containerEl.createDiv({ cls: "known-settings-page" });
+
+    if (this.activeSection === "general") this.renderGeneral(page);
+    else if (this.activeSection === "defaults") this.renderDefaults(page);
+    else if (this.activeSection === "fields") this.renderFields(page);
+    else this.renderTags(page);
+
+    this.renderFooter(containerEl);
+  }
+
+  private renderNavigation(container: HTMLElement): void {
+    const navigation = container.createDiv({ cls: "known-settings-tabs", attr: { role: "tablist" } });
+    const tabs: Array<{ id: SettingsSection; label: string }> = [
+      { id: "general", label: "General" },
+      { id: "defaults", label: "Default person" },
+      { id: "fields", label: "Fields" },
+      { id: "tags", label: "Tags" },
+    ];
+    for (const tab of tabs) {
+      const button = navigation.createEl("button", {
+        cls: `known-settings-tab${this.activeSection === tab.id ? " is-active" : ""}`,
+        text: tab.label,
+        attr: {
+          type: "button",
+          role: "tab",
+          "aria-selected": String(this.activeSection === tab.id),
+        },
+      });
+      button.addEventListener("click", () => {
+        this.activeSection = tab.id;
+        this.display();
+      });
+    }
+  }
+
+  private renderGeneral(container: HTMLElement): void {
+
+    new Setting(container).setName("People storage").setHeading();
+    new Setting(container)
       .setName("People folder")
       .setDesc("Known indexes person notes in this folder and its subfolders. Existing notes are not moved.")
       .addText((text) =>
@@ -232,8 +88,8 @@ export class KnownSettingTab extends PluginSettingTab {
           }),
       );
 
-    new Setting(containerEl).setName("Profile appearance").setHeading();
-    new Setting(containerEl)
+    new Setting(container).setName("Profile appearance").setHeading();
+    new Setting(container)
       .setName("Photo shape")
       .setDesc("Applied to photos and initials in the directory and person profiles.")
       .addDropdown((dropdown) =>
@@ -243,6 +99,7 @@ export class KnownSettingTab extends PluginSettingTab {
           .addOption("rounded", "Rounded rectangle")
           .addOption("rectangle", "Rectangle")
           .addOption("oval", "Oval")
+          .addOption("hexagon", "Hexagon")
           .setValue(this.host.config.avatarShape)
           .onChange(async (value) => {
             this.host.config.avatarShape = value as KnownSettings["avatarShape"];
@@ -250,7 +107,7 @@ export class KnownSettingTab extends PluginSettingTab {
           }),
       );
 
-    new Setting(containerEl)
+    new Setting(container)
       .setName("Default directory sort")
       .addDropdown((dropdown) =>
         dropdown
@@ -267,7 +124,7 @@ export class KnownSettingTab extends PluginSettingTab {
           }),
       );
 
-    new Setting(containerEl)
+    new Setting(container)
       .setName("Empty birthday")
       .setDesc("Choose whether profiles omit an unknown birthday or show an unavailable value.")
       .addDropdown((dropdown) =>
@@ -281,8 +138,8 @@ export class KnownSettingTab extends PluginSettingTab {
           }),
       );
 
-    new Setting(containerEl).setName("Editing").setHeading();
-    new Setting(containerEl)
+    new Setting(container).setName("Editing").setHeading();
+    new Setting(container)
       .setName("Notes editor")
       .setDesc("Structured mode owns the notes section. Markdown mode edits the complete body below frontmatter.")
       .addDropdown((dropdown) =>
@@ -296,7 +153,7 @@ export class KnownSettingTab extends PluginSettingTab {
           }),
       );
 
-    new Setting(containerEl)
+    new Setting(container)
       .setName("When a name changes")
       .setDesc("Controls whether the Markdown filename follows the display name.")
       .addDropdown((dropdown) =>
@@ -311,7 +168,15 @@ export class KnownSettingTab extends PluginSettingTab {
           }),
       );
 
-    new Setting(containerEl)
+  }
+
+  private renderTags(container: HTMLElement): void {
+    new Setting(container).setName("Tag behavior").setHeading();
+    container.createEl("p", {
+      cls: "setting-item-description known-settings-description",
+      text: "Enter ordinary words as tags. They are normalized for Markdown while remaining readable in profiles.",
+    });
+    new Setting(container)
       .setName("Relation and location tags")
       .setDesc("Mirror relation and location values into Obsidian’s tags property for search and graph grouping.")
       .addToggle((toggle) =>
@@ -322,20 +187,59 @@ export class KnownSettingTab extends PluginSettingTab {
         }),
       );
 
-    new Setting(containerEl).setName("Profile fields").setHeading();
-    containerEl.createEl("p", {
+  }
+
+  private renderDefaults(container: HTMLElement): void {
+    new Setting(container).setName("Default person").setHeading();
+    container.createEl("p", {
       cls: "setting-item-description known-settings-description",
-      text: "Enable, reorder, and choose which fields appear immediately in person forms. Built-in YAML keys remain fixed.",
+      text: "Choose which fields appear when creating a person. Phone and last contact remain available but are hidden by default.",
+    });
+    const list = container.createDiv({ cls: "known-default-field-settings" });
+    for (const field of this.host.config.fields.filter((candidate) => candidate.enabled)) {
+      const locked = CORE_DEFAULT_FIELDS.has(field.key);
+      const setting = new Setting(list)
+        .setName(field.label)
+        .setDesc(locked ? "Core field · always shown" : `${field.key} · ${describeField(field)}`)
+        .addToggle((toggle) => {
+          toggle
+            .setValue(locked || field.defaultVisible)
+            .setDisabled(locked)
+            .onChange(async (value) => {
+              field.defaultVisible = value;
+              await this.host.saveSettings();
+            });
+        });
+      if (locked) setting.settingEl.addClass("known-default-field--locked");
+    }
+  }
+
+  private renderFields(container: HTMLElement): void {
+    new Setting(container).setName("Profile fields").setHeading();
+    container.createEl("p", {
+      cls: "setting-item-description known-settings-description",
+      text: "Enable, reorder, and relabel fields. Choose initial form fields from the separate defaults page. Built-in YAML keys remain fixed.",
     });
 
-    const fieldList = containerEl.createDiv({ cls: "known-field-settings" });
+    const fieldList = container.createDiv({ cls: "known-field-settings" });
     this.renderFieldList(fieldList);
-    const add = new Setting(containerEl)
+    const add = new Setting(container)
       .setName("Custom fields")
-      .setDesc("Add a Markdown property to every person form’s field catalogue.");
-    this.addCustomFieldButton(add);
+      .setDesc("Add a Markdown property to every person form’s field catalogue.")
+      .addButton((button) =>
+        button.setButtonText("Add custom field").setCta().onClick(() => {
+          new CustomFieldModal(this.app, this.host.config, async (field) => {
+            this.host.config.fields.push(field);
+            await this.host.saveSettings();
+            this.display();
+          }).open();
+        }),
+      );
+    add.settingEl.addClass("known-add-custom-setting");
+  }
 
-    const footer = containerEl.createEl("p", { cls: "setting-item-description known-settings-footer" });
+  private renderFooter(container: HTMLElement): void {
+    const footer = container.createEl("p", { cls: "setting-item-description known-settings-footer" });
     footer.appendText("Known is made by ");
     footer.createEl("a", {
       text: "@nameiskyro",
@@ -345,103 +249,59 @@ export class KnownSettingTab extends PluginSettingTab {
     footer.appendText(".");
   }
 
-  private getFieldDefinitions(): SettingDefinition[] {
-    return this.host.config.fields.map((field, index) => ({
-      name: field.label,
-      desc: `${field.key} · ${describeField(field)}`,
-      aliases: [field.key],
-      render: (setting) => this.addFieldControls(setting, field, index),
-    }));
-  }
-
   private renderFieldList(container: HTMLElement): void {
     for (const [index, field] of this.host.config.fields.entries()) {
       const row = new Setting(container)
         .setName(field.label)
-        .setDesc(`${field.key} · ${describeField(field)}`);
-      this.addFieldControls(row, field, index);
+        .setDesc(`${field.key} · ${describeField(field)}`)
+        .addText((text) =>
+          text.setPlaceholder("Label").setValue(field.label).onChange(async (value) => {
+            if (!value.trim()) return;
+            field.label = value.trim();
+            await this.host.saveSettings();
+          }),
+        )
+        .addToggle((toggle) =>
+          toggle.setTooltip("Enabled").setValue(field.enabled).onChange(async (value) => {
+            if (CORE_DEFAULT_FIELDS.has(field.key) && !value) {
+              toggle.setValue(true);
+              new Notice(`${field.label} is a core person field and cannot be disabled.`);
+              return;
+            }
+            field.enabled = value;
+            await this.host.saveSettings();
+          }),
+        )
+        .addExtraButton((button) =>
+          button.setIcon("chevron-up").setTooltip("Move up").setDisabled(index === 0).onClick(async () => {
+            move(this.host.config.fields, index, index - 1);
+            await this.host.saveSettings();
+            this.display();
+          }),
+        )
+        .addExtraButton((button) =>
+          button
+            .setIcon("chevron-down")
+            .setTooltip("Move down")
+            .setDisabled(index === this.host.config.fields.length - 1)
+            .onClick(async () => {
+              move(this.host.config.fields, index, index + 1);
+              await this.host.saveSettings();
+              this.display();
+            }),
+        );
+      row.settingEl.dataset.fieldKey = field.key;
+
+      if (!field.builtIn) {
+        row.addExtraButton((button) =>
+          button.setIcon("trash-2").setTooltip("Remove custom field").onClick(async () => {
+            this.host.config.fields.splice(index, 1);
+            await this.host.saveSettings();
+            this.display();
+          }),
+        );
+      }
     }
-  }
-
-  private addFieldControls(row: Setting, field: FieldDefinition, index: number): void {
-    row.settingEl.dataset.fieldKey = field.key;
-    row.addText((text) =>
-      text.setPlaceholder("Label").setValue(field.label).onChange((value) => {
-        if (!value.trim()) return;
-        field.label = value.trim();
-        void this.host.saveSettings();
-      }),
-    );
-    row.addToggle((toggle) =>
-      toggle.setTooltip("Enabled").setValue(field.enabled).onChange((value) => {
-        if (field.key === "name" && !value) {
-          toggle.setValue(true);
-          new Notice("Name is required and cannot be disabled.");
-          return;
-        }
-        field.enabled = value;
-        void this.host.saveSettings();
-      }),
-    );
-    row.addToggle((toggle) =>
-      toggle.setTooltip("Shown by default").setValue(field.defaultVisible).onChange((value) => {
-        field.defaultVisible = value;
-        void this.host.saveSettings();
-      }),
-    );
-    row.addExtraButton((button) =>
-      button.setIcon("chevron-up").setTooltip("Move up").setDisabled(index === 0).onClick(() => {
-        void this.moveField(index, index - 1);
-      }),
-    );
-    row.addExtraButton((button) =>
-      button
-        .setIcon("chevron-down")
-        .setTooltip("Move down")
-        .setDisabled(index === this.host.config.fields.length - 1)
-        .onClick(() => {
-          void this.moveField(index, index + 1);
-        }),
-    );
-
-    if (!field.builtIn) {
-      row.addExtraButton((button) =>
-        button.setIcon("trash-2").setTooltip("Remove custom field").onClick(() => {
-          void this.removeField(index);
-        }),
-      );
-    }
-  }
-
-  private addCustomFieldButton(setting: Setting): void {
-    setting.settingEl.addClass("known-add-custom-setting");
-    setting.addButton((button) =>
-      button.setButtonText("Add custom field").setCta().onClick(() => {
-        new CustomFieldModal(this.app, this.host.config, async (field) => {
-          this.host.config.fields.push(field);
-          await this.host.saveSettings();
-          this.refreshSettings();
-        }).open();
-      }),
-    );
-  }
-
-  private async moveField(from: number, to: number): Promise<void> {
-    move(this.host.config.fields, from, to);
-    await this.host.saveSettings();
-    this.refreshSettings();
-  }
-
-  private async removeField(index: number): Promise<void> {
-    this.host.config.fields.splice(index, 1);
-    await this.host.saveSettings();
-    this.refreshSettings();
-  }
-
-  private refreshSettings(): void {
-    const update = Reflect.get(this, "update") as unknown;
-    if (typeof update === "function") update.call(this);
-    else this.renderLegacySettings();
   }
 }
 
@@ -547,13 +407,4 @@ function move<T>(items: T[], from: number, to: number): void {
   if (to < 0 || to >= items.length) return;
   const [item] = items.splice(from, 1);
   items.splice(to, 0, item);
-}
-
-const DIRECTORY_SORTS = ["name-asc", "name-desc", "modified", "birthday", "favorite", "last-contact"] as const;
-const EMPTY_BIRTHDAY_DISPLAYS = ["hide", "na"] as const;
-const NOTES_MODES = ["structured", "markdown"] as const;
-const RENAME_BEHAVIORS = ["manual", "automatic", "prompt"] as const;
-
-function isOneOf<T extends string>(value: unknown, options: readonly T[]): value is T {
-  return typeof value === "string" && (options as readonly string[]).includes(value);
 }

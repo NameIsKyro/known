@@ -149,6 +149,22 @@ export function normalizeTaxonomyValue(value: string): string {
   return slug ? `#${slug}` : "";
 }
 
+export function normalizeTagValue(value: string): string {
+  const withoutHash = value.trim().replace(/^#+/, "");
+  if (!withoutHash) return "";
+  return withoutHash
+    .normalize("NFKC")
+    .toLowerCase()
+    .replace(/\s+/g, "-")
+    .replace(/[^\p{L}\p{N}_/-]+/gu, "-")
+    .replace(/-{2,}/g, "-")
+    .replace(/^[-/]+|[-/]+$/g, "");
+}
+
+export function formatTagLabel(value: string): string {
+  return stripTagPrefix(value).replace(/[-_]+/g, " ").replace(/\s+/g, " ").trim();
+}
+
 export function stripTagPrefix(value: string): string {
   return value.replace(/^#+/, "");
 }
@@ -303,7 +319,14 @@ export function personMatches(person: PersonRecord, query: string): boolean {
     "tags",
     "met",
   ];
-  return keys.some((key) => formatValue(person.properties[key]).toLocaleLowerCase().includes(needle));
+  return keys.some((key) => {
+    const raw = formatValue(person.properties[key]).toLocaleLowerCase();
+    if (raw.includes(needle)) return true;
+    if (key !== "tags" && key !== "relation" && key !== "location") return false;
+    return asStringArray(person.properties[key]).some((value) =>
+      formatTagLabel(value).toLocaleLowerCase().includes(needle),
+    );
+  });
 }
 
 export function sortPeople(people: PersonRecord[], sort: DirectorySort, today = new Date()): PersonRecord[] {

@@ -255,6 +255,10 @@
   border-radius: 50%;
 }
 
+.known-avatar--hexagon {
+  clip-path: polygon(25% 6.7%, 75% 6.7%, 100% 50%, 75% 93.3%, 25% 93.3%, 0 50%);
+}
+
 .known-chip-row {
   display: flex;
   flex-wrap: wrap;
@@ -475,6 +479,13 @@ button.known-chip {
   font-size: var(--font-ui-small);
 }
 
+.known-form-intro-actions {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 10px;
+}
+
 .known-save-status {
   flex: 0 0 auto;
   font-size: var(--font-ui-smaller);
@@ -523,6 +534,76 @@ button.known-chip {
 .known-form-field textarea,
 .known-notes-editor textarea {
   resize: vertical;
+}
+
+.known-token-editor {
+  display: flex;
+  min-height: var(--input-height);
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 7px;
+  border: var(--input-border-width) solid var(--background-modifier-border);
+  border-radius: var(--input-radius);
+  background: var(--background-modifier-form-field);
+}
+
+.known-token-editor:focus-within {
+  border-color: var(--background-modifier-border-focus);
+  box-shadow: 0 0 0 2px var(--background-modifier-border-focus);
+}
+
+.known-token {
+  display: inline-flex;
+  min-width: 0;
+  align-items: center;
+  gap: 3px;
+  padding: 2px 3px 2px 8px;
+  border-radius: 999px;
+  background: var(--known-soft);
+  color: var(--text-normal);
+  font-size: var(--font-ui-smaller);
+}
+
+.known-token > span:first-child {
+  overflow: hidden;
+  max-width: 180px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.known-token-remove {
+  width: 20px;
+  height: 20px;
+  padding: 3px;
+}
+
+.known-token-add {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 25px;
+  padding: 2px 7px;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  color: var(--text-muted);
+  font-size: var(--font-ui-smaller);
+}
+
+.known-token-add:hover,
+.known-token-add:focus-visible {
+  background: var(--background-modifier-hover);
+  color: var(--text-accent);
+}
+
+.known-form-field .known-token-input {
+  width: min(180px, 100%);
+  height: 25px;
+  padding: 2px 6px;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
 }
 
 .known-birthday-inputs,
@@ -582,7 +663,7 @@ button.known-chip {
 }
 
 .known-add-field-button {
-  margin-top: 14px;
+  flex: 0 0 auto;
 }
 
 .known-other-properties,
@@ -623,6 +704,42 @@ button.known-chip {
 
 .known-settings-description {
   margin: -4px 0 12px;
+}
+
+.known-settings-tabs {
+  display: flex;
+  gap: 4px;
+  margin: 4px 0 22px;
+  padding-bottom: 8px;
+  overflow-x: auto;
+  border-bottom: 1px solid var(--background-modifier-border);
+}
+
+.known-settings-tab {
+  flex: 0 0 auto;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  color: var(--text-muted);
+}
+
+.known-settings-tab:hover,
+.known-settings-tab:focus-visible {
+  background: var(--background-modifier-hover);
+  color: var(--text-normal);
+}
+
+.known-settings-tab.is-active {
+  background: var(--interactive-accent);
+  color: var(--text-on-accent);
+}
+
+.known-settings-page {
+  min-height: 320px;
+}
+
+.known-default-field--locked {
+  opacity: 0.85;
 }
 
 .known-field-settings {
@@ -683,6 +800,15 @@ button.known-chip {
   .known-form-fields,
   .known-other-properties {
     grid-template-columns: 1fr;
+  }
+
+  .known-form-intro {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .known-form-intro-actions {
+    justify-content: space-between;
   }
 
   .known-other-properties h3 {

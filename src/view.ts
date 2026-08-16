@@ -15,6 +15,7 @@ import type { DirectorySort, KnownSettings, KnownViewState, FieldDefinition, Per
 import {
   asStringArray,
   formatBirthday,
+  formatTagLabel,
   formatValue,
   initialsFor,
   isEmptyValue,
@@ -231,8 +232,9 @@ export class KnownView extends ItemView {
       },
     });
     setIcon(favorite, "star");
-    favorite.addEventListener("click", () => {
-      void this.toggleFavorite(file, person.properties.favorite !== true);
+    favorite.addEventListener("click", async () => {
+      await this.host.repository.updateProperty(file, "favorite", person.properties.favorite !== true);
+      this.refresh();
     });
     const edit = actions.createEl("button", { text: "Edit", attr: { type: "button" } });
     edit.addEventListener("click", () => this.openEditModal(file, person));
@@ -312,6 +314,14 @@ export class KnownView extends ItemView {
       return;
     }
 
+    if (key === "tags") {
+      const chips = container.createDiv({ cls: "known-chip-row known-chip-row--property" });
+      for (const tag of asStringArray(value)) {
+        chips.createSpan({ cls: "known-chip known-chip--tag", text: formatTagLabel(tag) });
+      }
+      return;
+    }
+
     if (key === "relation") {
       const chips = container.createDiv({ cls: "known-chip-row known-chip-row--property" });
       for (const relation of displayTaxonomyValues(value)) this.renderRelationChip(chips, relation);
@@ -321,7 +331,7 @@ export class KnownView extends ItemView {
     const values = Array.isArray(value) ? value : [value];
     for (const item of values) {
       const rawText = formatValue(item);
-      const text = key === "tags" || key === "location" ? stripTagPrefix(rawText) : rawText;
+      const text = key === "location" ? formatTagLabel(rawText) : rawText;
       if (!text) continue;
       if (key === "email") {
         container.createEl("a", { text, href: `mailto:${text}` });
@@ -367,13 +377,13 @@ export class KnownView extends ItemView {
     const people = this.host.repository.list();
     this.renderFilterSelect(controls, "All relations", valuesFor(people, "relation"), this.relationFilter, (value) => {
       this.relationFilter = value;
-    });
+    }, formatTagLabel);
     this.renderFilterSelect(controls, "All companies", valuesFor(people, "company"), this.companyFilter, (value) => {
       this.companyFilter = value;
     });
     this.renderFilterSelect(controls, "All tags", valuesFor(people, "tags"), this.tagFilter, (value) => {
       this.tagFilter = value;
-    });
+    }, formatTagLabel);
     if (this.relationFilter || this.companyFilter || this.tagFilter) {
       const clear = controls.createEl("button", { text: "Clear filters", attr: { type: "button" } });
       clear.addEventListener("click", () => {
@@ -392,11 +402,12 @@ export class KnownView extends ItemView {
     values: string[],
     selected: string,
     onChange: (value: string) => void,
+    labelFor: (value: string) => string = (value) => value,
   ): void {
     if (!values.length) return;
     const select = container.createEl("select", { attr: { "aria-label": label } });
     addOption(select, "", label);
-    for (const value of values) addOption(select, value, value);
+    for (const value of values) addOption(select, value, labelFor(value));
     select.value = selected;
     select.addEventListener("change", () => {
       onChange(select.value);
@@ -459,15 +470,6 @@ export class KnownView extends ItemView {
     await this.host.repository.trash(file);
     new Notice(`${person.name} moved to trash.`);
     await this.navigate({ mode: "directory" });
-  }
-
-  private async toggleFavorite(file: TFile, favorite: boolean): Promise<void> {
-    try {
-      await this.host.repository.updateProperty(file, "favorite", favorite);
-      this.refresh();
-    } catch {
-      new Notice("Could not update favorite status.");
-    }
   }
 
   private async openMarkdown(file: TFile): Promise<void> {
@@ -553,12 +555,12 @@ function valuesFor(people: PersonRecord[], key: string): string[] {
 function matchesProperty(person: PersonRecord, key: string, filter: string): boolean {
   if (!filter) return true;
   return asStringArray(person.properties[key]).some(
-    (value) => stripTagPrefix(value).localeCompare(stripTagPrefix(filter), undefined, { sensitivity: "base" }) === 0,
+    (value) => formatTagLabel(value).localeCompare(formatTagLabel(filter), undefined, { sensitivity: "base" }) === 0,
   );
 }
 
 function displayTaxonomyValues(value: unknown): string[] {
-  return asStringArray(value).map(stripTagPrefix).filter(Boolean);
+  return asStringArray(value).map(formatTagLabel).filter(Boolean);
 }
 
 function createQuickAction(container: HTMLElement, href: string, icon: string, label: string): void {

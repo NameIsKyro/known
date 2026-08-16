@@ -13,8 +13,8 @@ import {
   isEmptyValue,
   isPathInFolder,
   normalizeTaxonomyValue,
+  normalizeTagValue,
   sanitizeFileName,
-  tagName,
 } from "./utils";
 
 export class PersonRepository {
@@ -312,7 +312,7 @@ function normalizeTaxonomyProperty(key: string, value: unknown, enabled: boolean
     if (Array.isArray(value)) return asStringArray(value).map(normalizeTaxonomyValue).filter(Boolean);
     return typeof value === "string" ? normalizeTaxonomyValue(value) : value;
   }
-  if (key === "tags") return asStringArray(value).map(tagName).filter(Boolean);
+  if (key === "tags") return asStringArray(value).map(normalizeTagValue).filter(Boolean);
   return value;
 }
 
@@ -321,13 +321,13 @@ function taxonomyTagNames(properties: Record<string, unknown>): string[] {
     ...asStringArray(properties.relation),
     ...asStringArray(properties.location),
   ];
-  return uniqueCaseInsensitive(values.map(tagName).filter(Boolean));
+  return uniqueCaseInsensitive(values.map(normalizeTagValue).filter(Boolean));
 }
 
 function synchronizeTaxonomyTags(properties: Record<string, unknown>, previous: string[]): void {
   const oldKeys = new Set(previous.map((value) => value.toLocaleLowerCase()));
   const retained = asStringArray(properties.tags)
-    .map(tagName)
+    .map(normalizeTagValue)
     .filter(Boolean)
     .filter((value) => !oldKeys.has(value.toLocaleLowerCase()));
   const tags = uniqueCaseInsensitive([...retained, ...taxonomyTagNames(properties)]);
