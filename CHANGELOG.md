@@ -2,6 +2,28 @@
 
 All notable changes to Known are documented here. Versions follow semantic versioning.
 
+## 1.4.0 — 2026-09-09
+
+### Added
+
+- Autocomplete for the People folder setting, with case-insensitive matching across existing vault folders.
+- Keyboard and pointer selection for folder suggestions while preserving support for typed new folder paths.
+- Unit coverage for identity resolution, identity-field settings safeguards, and folder suggestion matching.
+
+### Changed
+
+- A person may now be identified by any one of `name`, `full-name`, or `nickname`.
+- Display names and generated filenames resolve in `name` → `full-name` → `nickname` priority without copying fallback values into `name`.
+- Existing person notes using any supported identity are indexed and displayed in Known.
+- Live editing prevents removal of the final populated identity while allowing any individual identity property to be cleared when another remains.
+- Name, full name, and nickname can each be enabled, hidden, or shown by default; Known only enforces that at least one identity field remains enabled and visible.
+- Every non-identity field is now fully optional in the field and Default person settings.
+- Changing the People folder now saves and reindexes on suggestion selection or field blur instead of on every keystroke.
+
+### Compatibility
+
+- Existing notes that use `name` continue to work unchanged.
+
 ## 1.3.0 — 2026-08-13
 
 ### Added

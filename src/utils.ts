@@ -1,4 +1,4 @@
-import type { DirectorySort, PersonRecord } from "./types";
+import { IDENTITY_FIELD_KEYS, type DirectorySort, type PersonRecord } from "./types";
 
 const FULL_BIRTHDAY = /^(\d{4})-(\d{2})-(\d{2})$/;
 const YEARLESS_BIRTHDAY = /^--(\d{2})-(\d{2})$/;
@@ -255,6 +255,27 @@ export function initialsFor(name: string): string {
   return `${parts[0][0]}${parts[parts.length - 1][0]}`.toLocaleUpperCase();
 }
 
+export function resolvePersonName(properties: Record<string, unknown>): string | null {
+  for (const key of IDENTITY_FIELD_KEYS) {
+    const value = properties[key];
+    if (typeof value === "string" && value.trim()) return value.trim();
+  }
+  return null;
+}
+
+export function ensureIdentityFieldConfiguration<T extends { key: string; enabled: boolean; defaultVisible: boolean }>(
+  fields: T[],
+): void {
+  const identities = fields.filter((field) => (IDENTITY_FIELD_KEYS as readonly string[]).includes(field.key));
+  if (!identities.length) return;
+  let enabled = identities.filter((field) => field.enabled);
+  if (!enabled.length) {
+    identities[0].enabled = true;
+    enabled = [identities[0]];
+  }
+  if (!enabled.some((field) => field.defaultVisible)) enabled[0].defaultVisible = true;
+}
+
 export function asStringArray(value: unknown): string[] {
   if (Array.isArray(value)) {
     return value.map(stringFromScalar).filter((item): item is string => item !== null).map((item) => item.trim()).filter(Boolean);
@@ -359,6 +380,21 @@ function dateTimestamp(value: unknown): number {
 export function isPathInFolder(path: string, folder: string): boolean {
   const normalizedFolder = folder.replace(/^\/+|\/+$/g, "");
   return normalizedFolder ? path.startsWith(`${normalizedFolder}/`) : !path.includes("/");
+}
+
+export function filterFolderPaths(paths: string[], query: string): string[] {
+  const needle = query.trim().toLocaleLowerCase();
+  const collator = new Intl.Collator(undefined, { sensitivity: "base", numeric: true });
+  return paths
+    .filter((path) => !needle || path.toLocaleLowerCase().includes(needle))
+    .sort((a, b) => {
+      if (needle) {
+        const aPrefix = a.toLocaleLowerCase().startsWith(needle);
+        const bPrefix = b.toLocaleLowerCase().startsWith(needle);
+        if (aPrefix !== bPrefix) return aPrefix ? -1 : 1;
+      }
+      return collator.compare(a, b);
+    });
 }
 
 export function toPropertyKey(input: string): string {

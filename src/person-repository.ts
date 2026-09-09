@@ -14,6 +14,7 @@ import {
   isPathInFolder,
   normalizeTaxonomyValue,
   normalizeTagValue,
+  resolvePersonName,
   sanitizeFileName,
 } from "./utils";
 
@@ -44,13 +45,14 @@ export class PersonRepository {
     }
 
     const properties = this.frontmatterFor(file);
-    if (properties.type !== "person" || typeof properties.name !== "string" || !properties.name.trim()) {
+    const displayName = resolvePersonName(properties);
+    if (properties.type !== "person" || !displayName) {
       this.people.delete(file.path);
     } else {
       this.people.set(file.path, {
         path: file.path,
         basename: file.basename,
-        name: properties.name.trim(),
+        name: displayName,
         properties,
         mtime: file.stat.mtime,
       });
@@ -93,12 +95,12 @@ export class PersonRepository {
   }
 
   async create(draft: PersonDraft): Promise<TFile> {
-    const name = typeof draft.properties.name === "string" ? draft.properties.name.trim() : "";
-    if (!name) throw new Error("Name is required.");
+    const name = resolvePersonName(draft.properties);
+    if (!name) throw new Error("Add a name, full name, or nickname.");
 
     await this.ensurePeopleFolder();
     const properties = prepareTaxonomyProperties(
-      compactProperties({ ...draft.properties, type: "person", name }),
+      compactProperties({ ...draft.properties, type: "person" }),
       this.settings().syncTaxonomyTags,
     );
     const existing = new Set(this.app.vault.getMarkdownFiles().map((file) => file.path.toLocaleLowerCase()));
@@ -126,11 +128,11 @@ export class PersonRepository {
     await this.app.fileManager.processFrontMatter(file, (frontmatter) => {
       const data = frontmatter as Record<string, unknown>;
       data.type = "person";
-      if (typeof data.name !== "string" || !data.name.trim()) data.name = file.basename;
+      if (!resolvePersonName(data)) data.name = file.basename;
       properties = prepareTaxonomyProperties(data, this.settings().syncTaxonomyTags);
       replaceProperties(data, properties);
     });
-    const name = typeof properties.name === "string" ? properties.name.trim() : file.basename;
+    const name = resolvePersonName(properties) ?? file.basename;
     this.people.set(file.path, {
       path: file.path,
       basename: file.basename,
@@ -143,9 +145,6 @@ export class PersonRepository {
 
   async updateProperty(file: TFile, key: string, value: unknown): Promise<void> {
     if (key === "type") return;
-    if (key === "name" && (typeof value !== "string" || !value.trim())) {
-      throw new Error("Name is required.");
-    }
 
     let properties: Record<string, unknown> = {};
     await this.app.fileManager.processFrontMatter(file, (frontmatter) => {
@@ -155,16 +154,16 @@ export class PersonRepository {
       if (isEmptyValue(normalizedValue)) delete data[key];
       else data[key] = normalizedValue;
       data.type = "person";
-      if (key === "name" && typeof normalizedValue === "string") data.name = normalizedValue.trim();
       if (this.settings().syncTaxonomyTags) synchronizeTaxonomyTags(data, oldTaxonomyTags);
       properties = compactProperties(data);
+      if (!resolvePersonName(properties)) throw new Error("Keep a name, full name, or nickname so this person can be identified.");
     });
 
     const current = this.people.get(file.path);
     if (current) {
       this.people.set(file.path, {
         ...current,
-        name: typeof properties.name === "string" ? properties.name.trim() : current.name,
+        name: resolvePersonName(properties) ?? current.name,
         properties,
         mtime: Date.now(),
       });

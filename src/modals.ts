@@ -14,6 +14,7 @@ import type {
   PersonDraft,
   PersonRecord,
 } from "./types";
+import { IDENTITY_FIELD_KEYS } from "./types";
 import {
   asStringArray,
   BIRTHDAY_MONTHS,
@@ -29,8 +30,11 @@ import {
   normalizeTaxonomyValue,
   parseBirthday,
   parsePhoneNumber,
+  resolvePersonName,
   stripTagPrefix,
 } from "./utils";
+
+const IDENTITY_FIELDS = new Set<string>(IDENTITY_FIELD_KEYS);
 
 interface PersonFormOptions {
   app: App;
@@ -49,7 +53,7 @@ export class PersonFormModal extends Modal {
   private readonly saveSettingsCallback: () => Promise<void>;
   private file?: TFile;
   private person?: PersonRecord;
-  private readonly draft: PersonDraft = { properties: { name: "" }, notes: [], body: "" };
+  private readonly draft: PersonDraft = { properties: {}, notes: [], body: "" };
   private visibleKeys = new Set<string>();
   private initialBody = "";
   private statusEl?: HTMLElement;
@@ -95,7 +99,6 @@ export class PersonFormModal extends Modal {
         .filter((field) => field.enabled && (field.defaultVisible || !isEmptyValue(properties[field.key])))
         .map((field) => field.key),
     );
-    this.visibleKeys.add("name");
   }
 
   private render(): void {
@@ -105,8 +108,8 @@ export class PersonFormModal extends Modal {
     const intro = contentEl.createDiv({ cls: "known-form-intro" });
     intro.createEl("p", {
       text: this.file
-        ? "Changes save when you leave a field. Empty optional fields are removed from YAML."
-        : "Only filled fields will be added to the new Markdown file.",
+        ? "Changes save when you leave a field. Keep at least one identity: name, full name, or nickname."
+        : "Fill at least one identity field: name, full name, or nickname. Only filled fields are written to Markdown.",
     });
     const introActions = intro.createDiv({ cls: "known-form-intro-actions" });
     this.statusEl = introActions.createSpan({ cls: "known-save-status", text: this.file ? "Saved" : "Not created" });
@@ -143,7 +146,13 @@ export class PersonFormModal extends Modal {
   private renderField(container: HTMLElement, field: FieldDefinition): void {
     const row = container.createDiv({ cls: "known-form-field" });
     const label = row.createEl("label", { text: field.label });
-    if (field.key === "name") label.createSpan({ text: " *", cls: "known-required" });
+    if (IDENTITY_FIELDS.has(field.key)) {
+      label.createSpan({
+        text: " *",
+        cls: "known-required",
+        attr: { title: "At least one identity field is required" },
+      });
+    }
     const current = this.draft.properties[field.key];
 
     if (field.key === "birthday") {
@@ -431,6 +440,7 @@ export class PersonFormModal extends Modal {
   }
 
   private async commitField(field: FieldDefinition, raw: unknown, input?: HTMLInputElement | HTMLTextAreaElement): Promise<void> {
+    const previous = this.draft.properties[field.key];
     try {
       const value = this.normalizeFieldValue(field, raw);
       this.draft.properties[field.key] = value;
@@ -440,13 +450,18 @@ export class PersonFormModal extends Modal {
       this.setStatus("Saving…", "saving");
       const oldName = this.person?.name;
       await this.repository.updateProperty(this.file, field.key, value);
-      if (field.key === "name" && typeof value === "string" && value !== oldName) {
-        await this.applyRenamePolicy(value);
+      this.person = this.repository.get(this.file.path) ?? this.person;
+      const newName = this.person?.name;
+      if (IDENTITY_FIELDS.has(field.key) && newName && newName !== oldName) {
+        await this.applyRenamePolicy(newName);
         this.person = this.repository.get(this.file.path) ?? this.person;
       }
       this.setStatus("Saved", "saved");
       await this.onSaved?.(this.file);
     } catch (error) {
+      if (previous === undefined) delete this.draft.properties[field.key];
+      else this.draft.properties[field.key] = previous;
+      if (input) input.value = formatValue(previous);
       input?.addClass("is-invalid");
       this.setStatus("Could not save", "error");
       new Notice(errorMessage(error));
@@ -649,8 +664,7 @@ export class PersonFormModal extends Modal {
 
   private async createPerson(button: HTMLButtonElement): Promise<void> {
     try {
-      const name = typeof this.draft.properties.name === "string" ? this.draft.properties.name.trim() : "";
-      if (!name) throw new Error("Name is required.");
+      if (!resolvePersonName(this.draft.properties)) throw new Error("Add a name, full name, or nickname.");
       if (this.invalidFields.size) throw new Error("Fix the highlighted birthday or phone fields before creating this person.");
       button.disabled = true;
       this.setStatus("Creating…", "saving");

@@ -6,6 +6,8 @@ import {
   buildPhoneNumber,
   calculateAge,
   chooseAvailablePath,
+  ensureIdentityFieldConfiguration,
+  filterFolderPaths,
   formatBirthday,
   formatTagLabel,
   initialsFor,
@@ -18,6 +20,7 @@ import {
   parseBirthday,
   parsePhoneNumber,
   personMatches,
+  resolvePersonName,
   sanitizeFileName,
   sortPeople,
   stripTagPrefix,
@@ -67,6 +70,47 @@ describe("birthdays", () => {
   });
 });
 
+describe("person identity", () => {
+  it("resolves the first populated identity in name, full-name, nickname order", () => {
+    expect(
+      resolvePersonName({
+        name: "  Ada  ",
+        "full-name": "Ada Lovelace",
+        nickname: "Enchantress of Numbers",
+      }),
+    ).toBe("Ada");
+
+    expect(
+      resolvePersonName({
+        name: "   ",
+        "full-name": "  Ada Lovelace  ",
+        nickname: "Ada",
+      }),
+    ).toBe("Ada Lovelace");
+
+    expect(resolvePersonName({ nickname: "  Ada  " })).toBe("Ada");
+    expect(resolvePersonName({ name: "", "full-name": [], nickname: null })).toBeNull();
+  });
+
+  it("keeps at least one identity field enabled and visible", () => {
+    const fields = [
+      { key: "name", enabled: false, defaultVisible: false },
+      { key: "full-name", enabled: false, defaultVisible: false },
+      { key: "nickname", enabled: false, defaultVisible: false },
+      { key: "email", enabled: true, defaultVisible: true },
+    ];
+
+    ensureIdentityFieldConfiguration(fields);
+
+    expect(fields[0]).toMatchObject({ key: "name", enabled: true, defaultVisible: true });
+    expect(fields.slice(1)).toEqual([
+      { key: "full-name", enabled: false, defaultVisible: false },
+      { key: "nickname", enabled: false, defaultVisible: false },
+      { key: "email", enabled: true, defaultVisible: true },
+    ]);
+  });
+});
+
 describe("phone numbers", () => {
   it("builds international numbers from country and national boxes", () => {
     expect(buildPhoneNumber({ countryCode: "44", nationalNumber: "020 7123 4567" })).toBe("+442071234567");
@@ -98,6 +142,22 @@ describe("paths and values", () => {
   it("checks folder membership without prefix collisions", () => {
     expect(isPathInFolder("People/Ada.md", "People")).toBe(true);
     expect(isPathInFolder("People-Archive/Ada.md", "People")).toBe(false);
+  });
+
+  it("filters vault folders case-insensitively with prefix matches first", () => {
+    const folders = ["Archive/People", "Contacts/Work", "People", "People/Family"];
+    expect(filterFolderPaths(folders, "people")).toEqual([
+      "People",
+      "People/Family",
+      "Archive/People",
+    ]);
+    expect(filterFolderPaths(folders, "work")).toEqual(["Contacts/Work"]);
+    expect(filterFolderPaths(folders, "")).toEqual([
+      "Archive/People",
+      "Contacts/Work",
+      "People",
+      "People/Family",
+    ]);
   });
 
   it("normalizes repeatable values and custom keys", () => {

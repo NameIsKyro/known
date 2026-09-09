@@ -1,14 +1,16 @@
 import {
+  AbstractInputSuggest,
   App,
   Modal,
   Notice,
   Plugin,
   PluginSettingTab,
   Setting,
+  TFolder,
 } from "obsidian";
 import type { KnownSettings, FieldDefinition, FieldKind } from "./types";
-import { CORE_DEFAULT_FIELD_KEYS } from "./types";
-import { toPropertyKey } from "./utils";
+import { IDENTITY_FIELD_KEYS } from "./types";
+import { filterFolderPaths, toPropertyKey } from "./utils";
 
 export type KnownSettingsHost = Plugin & {
   config: KnownSettings;
@@ -19,7 +21,7 @@ export type KnownSettingsHost = Plugin & {
 
 type SettingsSection = "general" | "defaults" | "fields" | "tags";
 
-const CORE_DEFAULT_FIELDS = new Set<string>(CORE_DEFAULT_FIELD_KEYS);
+const IDENTITY_FIELDS = new Set<string>(IDENTITY_FIELD_KEYS);
 
 export class KnownSettingTab extends PluginSettingTab {
   private activeSection: SettingsSection = "general";
@@ -74,19 +76,33 @@ export class KnownSettingTab extends PluginSettingTab {
     new Setting(container).setName("People storage").setHeading();
     new Setting(container)
       .setName("People folder")
-      .setDesc("Known indexes person notes in this folder and its subfolders. Existing notes are not moved.")
-      .addText((text) =>
-        text
-          .setPlaceholder("People")
-          .setValue(this.host.config.peopleFolder)
-          .onChange(async (value) => {
-            const trimmed = value.trim().replace(/^\/+|\/+$/g, "");
-            if (!trimmed) return;
-            this.host.config.peopleFolder = trimmed;
-            await this.host.saveSettings();
-            await this.host.rebuildIndex();
-          }),
-      );
+      .setDesc("Search existing vault folders or type a new path. Known reindexes after selection or when you leave the field; existing notes are not moved.")
+      .addText((text) => {
+        text.setPlaceholder("Search or enter a folder").setValue(this.host.config.peopleFolder);
+        text.inputEl.type = "search";
+        text.inputEl.setAttribute("autocomplete", "off");
+        const commit = async (value: string): Promise<void> => {
+          const trimmed = value.trim().replace(/^\/+|\/+$/g, "");
+          if (!trimmed) {
+            text.setValue(this.host.config.peopleFolder);
+            return;
+          }
+          if (trimmed === this.host.config.peopleFolder) return;
+          this.host.config.peopleFolder = trimmed;
+          text.setValue(trimmed);
+          await this.host.saveSettings();
+          await this.host.rebuildIndex();
+        };
+        const runCommit = (value: string): void => {
+          void commit(value).catch((error: unknown) => {
+            new Notice(`Could not change the People folder: ${error instanceof Error ? error.message : String(error)}`);
+          });
+        };
+        new FolderSuggest(this.app, text.inputEl, runCommit);
+        text.inputEl.addEventListener("blur", () => {
+          window.setTimeout(() => runCommit(text.getValue()), 0);
+        });
+      });
 
     new Setting(container).setName("Profile appearance").setHeading();
     new Setting(container)
@@ -154,8 +170,8 @@ export class KnownSettingTab extends PluginSettingTab {
       );
 
     new Setting(container)
-      .setName("When a name changes")
-      .setDesc("Controls whether the Markdown filename follows the display name.")
+      .setName("When the display identity changes")
+      .setDesc("Controls whether the Markdown filename follows the resolved name, full name, or nickname.")
       .addDropdown((dropdown) =>
         dropdown
           .addOption("manual", "Rename only from menu")
@@ -193,24 +209,27 @@ export class KnownSettingTab extends PluginSettingTab {
     new Setting(container).setName("Default person").setHeading();
     container.createEl("p", {
       cls: "setting-item-description known-settings-description",
-      text: "Choose which fields appear when creating a person. Phone and last contact remain available but are hidden by default.",
+      text: "Choose which fields appear when creating a person. At least one identity field—name, full name, or nickname—must remain enabled and shown. Every other field is optional.",
     });
     const list = container.createDiv({ cls: "known-default-field-settings" });
     for (const field of this.host.config.fields.filter((candidate) => candidate.enabled)) {
-      const locked = CORE_DEFAULT_FIELDS.has(field.key);
-      const setting = new Setting(list)
+      const identity = IDENTITY_FIELDS.has(field.key);
+      new Setting(list)
         .setName(field.label)
-        .setDesc(locked ? "Core field · always shown" : `${field.key} · ${describeField(field)}`)
+        .setDesc(identity ? "Identity field · at least one identity must be shown" : `${field.key} · ${describeField(field)}`)
         .addToggle((toggle) => {
           toggle
-            .setValue(locked || field.defaultVisible)
-            .setDisabled(locked)
+            .setValue(field.defaultVisible)
             .onChange(async (value) => {
+              if (identity && !value && !this.hasVisibleIdentity(field.key)) {
+                toggle.setValue(true);
+                new Notice("Keep at least one of name, full name, or nickname shown by default.");
+                return;
+              }
               field.defaultVisible = value;
               await this.host.saveSettings();
             });
         });
-      if (locked) setting.settingEl.addClass("known-default-field--locked");
     }
   }
 
@@ -263,9 +282,9 @@ export class KnownSettingTab extends PluginSettingTab {
         )
         .addToggle((toggle) =>
           toggle.setTooltip("Enabled").setValue(field.enabled).onChange(async (value) => {
-            if (CORE_DEFAULT_FIELDS.has(field.key) && !value) {
+            if (IDENTITY_FIELDS.has(field.key) && !value && !this.hasVisibleIdentity(field.key)) {
               toggle.setValue(true);
-              new Notice(`${field.label} is a core person field and cannot be disabled.`);
+              new Notice("Keep at least one enabled and visible identity field.");
               return;
             }
             field.enabled = value;
@@ -302,6 +321,44 @@ export class KnownSettingTab extends PluginSettingTab {
         );
       }
     }
+  }
+
+  private hasVisibleIdentity(excludingKey?: string): boolean {
+    return this.host.config.fields.some((field) =>
+      field.key !== excludingKey &&
+      IDENTITY_FIELDS.has(field.key) &&
+      field.enabled &&
+      field.defaultVisible,
+    );
+  }
+}
+
+class FolderSuggest extends AbstractInputSuggest<string> {
+  constructor(
+    app: App,
+    inputEl: HTMLInputElement,
+    private readonly onChoose: (path: string) => void,
+  ) {
+    super(app, inputEl);
+  }
+
+  protected getSuggestions(query: string): string[] {
+    const folders = this.app.vault
+      .getAllLoadedFiles()
+      .filter((file): file is TFolder => file instanceof TFolder)
+      .map((folder) => folder.path)
+      .filter((path) => path !== "/");
+    return filterFolderPaths(folders, query).slice(0, 50);
+  }
+
+  renderSuggestion(path: string, el: HTMLElement): void {
+    el.createDiv({ text: path });
+  }
+
+  selectSuggestion(path: string): void {
+    this.setValue(path);
+    this.close();
+    this.onChoose(path);
   }
 }
 

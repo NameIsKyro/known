@@ -33,8 +33,8 @@ This document describes features being considered or planned for future versions
 
 - Add a removable-field control to nonessential fields in the person form. The control should appear as a subtle `×` beside the field label on hover or keyboard focus, fade when inactive, and remain stable and clickable while the pointer moves toward it.
 - Return removed fields to the **Add field** menu immediately so they can be restored without reopening the form.
-- Keep the primary profile fields readily available: name, full name, nickname, relation, birthday, photo, and tags. Only the display name remains required; the other primary fields may be left empty.
-- Do not show the quick-removal control for those primary fields, even when an optional primary field is empty.
+- Treat name, full name, and nickname as interchangeable identity fields. The quick-removal control must never allow all three identity inputs to be removed or left unavailable at once.
+- Allow every non-identity field—including relation, birthday, photo, and tags—to use the same optional add/remove workflow.
 
 ## Structured addresses and regional formats
 

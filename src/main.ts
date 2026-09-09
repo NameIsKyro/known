@@ -11,7 +11,6 @@ import { KnownSettingTab, type KnownSettingsHost } from "./settings";
 import {
   DEFAULT_FIELDS,
   DEFAULT_SETTINGS,
-  CORE_DEFAULT_FIELD_KEYS,
   type KnownSettings,
   type KnownViewState,
   type FieldDefinition,
@@ -21,6 +20,7 @@ import {
   KnownView,
   type KnownViewHost,
 } from "./view";
+import { ensureIdentityFieldConfiguration } from "./utils";
 
 export default class KnownPlugin extends Plugin implements KnownViewHost, KnownSettingsHost {
   config: KnownSettings = cloneDefaults();
@@ -89,6 +89,7 @@ export default class KnownPlugin extends Plugin implements KnownViewHost, KnownS
   }
 
   async saveSettings(): Promise<void> {
+    ensureIdentityFieldConfiguration(this.config.fields);
     await this.saveData(this.config);
     this.refreshViews();
   }
@@ -133,20 +134,14 @@ export default class KnownPlugin extends Plugin implements KnownViewHost, KnownS
         if (field.key === "phone" || field.key === "last-contact") field.defaultVisible = false;
       }
     }
-    const coreDefaults = new Set<string>(CORE_DEFAULT_FIELD_KEYS);
-    for (const field of fields) {
-      if (coreDefaults.has(field.key)) {
-        field.enabled = true;
-        field.defaultVisible = true;
-      }
-    }
+    ensureIdentityFieldConfiguration(fields);
     this.config = {
       ...defaults,
       ...loaded,
       settingsVersion: defaults.settingsVersion,
       fields,
     };
-    if (needsDefaultMigration) await this.saveData(this.config);
+    if (needsDefaultMigration || (loaded.settingsVersion ?? 1) < 3) await this.saveData(this.config);
   }
 
   private async openContextual(): Promise<void> {
@@ -211,14 +206,13 @@ function cloneDefaults(): KnownSettings {
 
 function normalizeField(field: FieldDefinition): FieldDefinition {
   const builtIn = DEFAULT_FIELDS.some((candidate) => candidate.key === field.key);
-  const core = (CORE_DEFAULT_FIELD_KEYS as readonly string[]).includes(field.key);
   return {
     key: String(field.key),
     label: String(field.label || field.key),
     kind: field.kind ?? "text",
     multiple: Boolean(field.multiple),
-    enabled: core ? true : field.enabled !== false,
-    defaultVisible: core ? true : Boolean(field.defaultVisible),
+    enabled: field.enabled !== false,
+    defaultVisible: Boolean(field.defaultVisible),
     builtIn: builtIn || Boolean(field.builtIn),
     options: Array.isArray(field.options) ? field.options.map(String) : undefined,
   };

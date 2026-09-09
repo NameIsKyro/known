@@ -1,6 +1,6 @@
 {
   "name": "known-obsidian-plugin",
-  "version": "1.3.0",
+  "version": "1.4.0",
   "description": "Remember the people you know with polished, Markdown-native profiles for Obsidian.",
   "main": "main.js",
   "scripts": {

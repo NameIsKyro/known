@@ -29,7 +29,7 @@ Known has no account, telemetry, external database, advertising, or contact-sync
 
 ### Safe editing
 
-- Create people through a guided form; blank optional properties are omitted.
+- Create people through a guided form using any one of name, full name, or nickname as the identity; blank optional properties are omitted.
 - Enter birthdays in separate day, month, and optional year boxes.
 - Enter phone numbers with an optional one-to-three-digit calling code; blank calling codes save a leading-zero number.
 - Add repeatable values through inline chips instead of line-separated textareas, including aliases, relations, tags, emails, social profiles, and custom lists.
@@ -47,7 +47,7 @@ Known has no account, telemetry, external database, advertising, or contact-sync
 - Built-in fields cover display/full names, aliases, nickname, pronouns, birthday, last contact, phone, email, website, social profiles, address, tags, relation, location, company, occupation, how you met, favorite status, and photo.
 - Add custom text, long-text, number, boolean, date, link, select, or repeatable-list fields.
 - Enable, hide, reorder, and relabel form fields without changing built-in YAML keys.
-- Choose initial person-form fields from a dedicated Default person settings page. Tags are shown by default; phone and last contact are optional additions.
+- Choose initial person-form fields from a dedicated Default person settings page. Each identity field is individually configurable, while Known ensures at least one remains enabled and visible; every non-identity field is optional.
 - Use vault image wiki-links or HTTPS photo URLs.
 - Choose circle, square, rounded rectangle, rectangle, oval, or hexagon photos.
 
@@ -55,6 +55,7 @@ Known has no account, telemetry, external database, advertising, or contact-sync
 
 - Contextual ribbon button and command-palette actions.
 - Tabbed settings pages for general options, person defaults, fields, and tags.
+- Search existing vault folders from the People folder setting, or type a new nested path; reindexing occurs only after selection or blur.
 - Replace the active person Markdown tab with its Known profile when the contextual ribbon action is used.
 - Mirror relations and locations to Obsidian tags for tag search and graph grouping, with a setting to disable synchronization.
 - Theme-aware styling for light and dark themes.
@@ -81,11 +82,11 @@ After Known is accepted into the Obsidian community directory:
 ## Quick start
 
 1. Select the people icon in the ribbon or run **Open people**.
-2. Select **Add person** and enter a name.
+2. Select **Add person** and enter at least one identity: name, full name, or nickname.
 3. Add any useful fields and notes, then select **Create**.
 4. Open the generated Markdown whenever you want direct access to the underlying data.
 
-The default storage folder is `People`. A note is recognized when it is inside that folder (or a subfolder) and contains `type: person` plus a non-empty `name`.
+The default storage folder is `People`. Its setting provides case-insensitive folder suggestions while still accepting a new path. A note is recognized when it is inside that folder (or a subfolder), contains `type: person`, and has at least one non-empty identity property: `name`, `full-name`, or `nickname`. Display and filename priority is `name`, then `full-name`, then `nickname`; Known stores only the values you enter and never duplicates a fallback into `name`.
 
 ## Person note format
 
@@ -136,7 +137,7 @@ Known does not assign default hotkeys. Configure your own under **Settings → H
 
 ## Settings
 
-- People folder
+- Searchable People folder path
 - Photo shape
 - Default directory sort
 - Hidden or N/A display for unknown birthdays
@@ -174,7 +175,7 @@ For local testing, copy or symlink the repository into `<vault>/.obsidian/plugin
 ## Releasing
 
 1. Run `npm version patch`, `npm version minor`, or `npm version major` as appropriate. The version script synchronizes `manifest.json` and `versions.json`.
-2. Push the commit and an exact semantic-version tag without a `v` prefix, for example `1.3.0`.
+2. Push the commit and an exact semantic-version tag without a `v` prefix, for example `1.4.0`.
 3. GitHub Actions verifies the tag, builds the plugin, attests the assets, and creates a draft release containing `main.js`, `manifest.json`, and `styles.css`.
 4. Review and publish the draft release before submitting or updating Known in the Obsidian directory.
 

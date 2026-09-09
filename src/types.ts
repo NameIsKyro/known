@@ -114,14 +114,10 @@ export const BUILT_IN_KEYS: readonly BuiltInFieldKey[] = [
   "photo",
 ];
 
-export const CORE_DEFAULT_FIELD_KEYS: readonly BuiltInFieldKey[] = [
+export const IDENTITY_FIELD_KEYS: readonly BuiltInFieldKey[] = [
   "name",
   "full-name",
   "nickname",
-  "relation",
-  "birthday",
-  "photo",
-  "tags",
 ];
 
 export const DEFAULT_FIELDS: FieldDefinition[] = [
@@ -166,7 +162,7 @@ function field(
 }
 
 export const DEFAULT_SETTINGS: KnownSettings = {
-  settingsVersion: 2,
+  settingsVersion: 3,
   peopleFolder: "People",
   avatarShape: "circle",
   notesMode: "structured",
